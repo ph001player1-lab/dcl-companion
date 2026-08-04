@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DCL Companion — панель</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#EEF1EC;--ink:#12211D;--pine:#2A4740;--dim:#7A8B85;--signal:#1F3FD8;
+  --edge:rgba(18,33,29,.14);--warn:#B4531F;
+  --display:'Bricolage Grotesque',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:14px;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:840px;margin:0 auto;padding:20px 18px 60px}
+h1{font-family:var(--display);font-weight:800;font-size:24px;letter-spacing:-.03em;margin:0 0 3px}
+.meta{color:var(--dim);font-size:11px;letter-spacing:.08em;margin-bottom:22px}
+
+.setup{border:1px solid var(--ink);padding:20px;margin-bottom:24px}
+.setup label{display:block;font-size:11px;letter-spacing:.1em;color:var(--dim);margin-bottom:7px}
+.setup input{width:100%;padding:10px 12px;border:1px solid var(--edge);background:#fff;
+  font-family:var(--mono);font-size:13px;margin-bottom:12px;color:var(--ink)}
+.setup input:focus{outline:2px solid var(--signal);outline-offset:-1px}
+button{font-family:var(--mono);font-size:12px;letter-spacing:.06em;padding:10px 16px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer}
+button:hover{background:var(--signal);border-color:var(--signal)}
+button.ghost{background:none;color:var(--ink)}
+button.ghost:hover{background:var(--ink);color:var(--paper)}
+button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+  background:var(--edge);border:1px solid var(--edge);margin-bottom:24px}
+.cell{background:var(--paper);padding:16px 15px}
+.cell .k{font-size:10px;letter-spacing:.1em;color:var(--dim);margin-bottom:8px}
+.cell .v{font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:-.03em;line-height:1}
+.cell .v small{font-size:14px;color:var(--dim);font-weight:600}
+.cell.alert .v{color:var(--warn)}
+
+h2{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:-.01em;
+  margin:0 0 10px;padding-top:22px;border-top:1px solid var(--edge)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:8px}
+th{text-align:left;font-weight:400;color:var(--dim);font-size:10px;letter-spacing:.08em;
+  padding:6px 8px 6px 0;border-bottom:1px solid var(--edge)}
+td{padding:8px 8px 8px 0;border-bottom:1px solid var(--edge);vertical-align:top}
+td.n{text-align:right;padding-right:0}
+.sev-critical{color:var(--warn);font-weight:500}
+.tag{display:inline-block;padding:1px 6px;border:1px solid var(--edge);font-size:10px;letter-spacing:.05em}
+
+.inv{border:1px solid var(--ink);padding:18px;margin-top:22px}
+.inv .out{margin-top:12px;padding:10px;background:#fff;border:1px solid var(--edge);
+  font-size:12px;word-break:break-all;user-select:all}
+.msg{padding:12px 14px;border-left:2px solid var(--signal);background:#fff;font-size:12px;
+  line-height:1.5;margin-bottom:18px;color:var(--pine)}
+.msg.err{border-color:var(--warn);color:var(--warn)}
+.hide{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Панель</h1>
+  <div class="meta" id="meta">DCL COMPANION</div>
+
+  <div class="setup" id="setup">
+    <label>АДРЕС ВЕБ-ПРИЛОЖЕНИЯ (заканчивается на /exec)</label>
+    <input id="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+    <label>ТОКЕН ADMIN_API_TOKEN</label>
+    <input id="tok" placeholder="из свойств скрипта" autocomplete="off">
+    <button id="save">Подключить</button>
+    <button class="ghost" id="forget">Забыть</button>
+  </div>
+
+  <div id="msg" class="msg hide"></div>
+
+  <div id="body" class="hide">
+    <div class="grid" id="cards"></div>
+
+    <h2>Пользователи</h2>
+    <div id="users"></div>
+
+    <h2>Цели по сферам</h2>
+    <div id="goals"></div>
+
+    <h2>Сработавшие правила безопасности</h2>
+    <div id="flags"></div>
+
+    <div class="inv">
+      <label style="display:block;font-size:11px;letter-spacing:.1em;color:var(--dim);margin-bottom:9px">НОВОЕ ПРИГЛАШЕНИЕ</label>
+      <input id="note" placeholder="пометка, например: Андрей" style="width:100%;padding:10px 12px;border:1px solid var(--edge);background:#fff;font-family:var(--mono);font-size:13px;margin-bottom:12px">
+      <button id="mkinv">Создать ссылку</button>
+      <div class="out hide" id="invout"></div>
+    </div>
+  </div>
+
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get u(){ return localStorage.getItem('dcl_url') || '' },
+  get t(){ return localStorage.getItem('dcl_tok') || '' },
+  set(u,t){ localStorage.setItem('dcl_url',u); localStorage.setItem('dcl_tok',t) },
+  clear(){ localStorage.removeItem('dcl_url'); localStorage.removeItem('dcl_tok') }
+};
+
+if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+function say(text, isErr){
+  const m = $('msg'); m.textContent = text; m.className = 'msg' + (isErr ? ' err' : '');
+}
+function hideMsg(){ $('msg').className = 'msg hide' }
+
+async function api(action, extra){
+  const url = store.u + '?action=' + action + '&token=' + encodeURIComponent(store.t) + (extra || '');
+  const r = await fetch(url, { redirect: 'follow' });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+
+function esc(s){ return String(s == null ? '' : s).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) }
+
+function table(cols, rows){
+  if (!rows.length) return '<p style="color:var(--dim);font-size:12px">Пока пусто.</p>';
+  return '<table><thead><tr>' + cols.map(c => '<th>' + c.h + '</th>').join('') + '</tr></thead><tbody>'
+    + rows.map(r => '<tr>' + cols.map(c => '<td' + (c.n ? ' class="n"' : '') + (c.cls ? ' class="' + c.cls(r) + '"' : '') + '>'
+      + esc(c.f(r)) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+}
+
+function card(k, v, suffix, alert){
+  return '<div class="cell' + (alert ? ' alert' : '') + '"><div class="k">' + k + '</div><div class="v">'
+    + v + (suffix ? '<small>' + suffix + '</small>' : '') + '</div></div>';
+}
+
+async function load(){
+  hideMsg();
+  try{
+    const s = await api('summary');
+    $('meta').textContent = 'BUILD ' + s.build + ' · ОБНОВЛЕНО ' + new Date().toLocaleTimeString('ru-RU').slice(0,5);
+    $('cards').innerHTML =
+      card('ПОЛЬЗОВАТЕЛИ', s.active, '/' + s.users) +
+      card('СОБЫТИЯ', s.events) +
+      card('ЧЕК-ИНЫ', s.checkins, ' ' + s.checkin_fill + '%') +
+      card('ОТВЕТ НА ВОПРОСЫ', s.nudge_response_rate, '%', s.nudge_response_rate < 30) +
+      card('ЭКСПЕРИМЕНТЫ', s.experiments_helped, '/' + s.experiments_closed) +
+      card('РАСХОД ЗА МЕСЯЦ', '$' + s.cost_month_usd, '', s.cost_month_usd > 8);
+
+    const u = await api('users');
+    $('users').innerHTML = table([
+      {h:'ID', f:r=>r.id},{h:'СТАТУС', f:r=>r.status},{h:'ЦЕЛЬ', f:r=>r.goal || '—'},
+      {h:'ПОКАЗАТЕЛЬ', f:r=>r.metric || '—'},{h:'СОБЫТИЙ', f:r=>r.events, n:1},{h:'$', f:r=>r.cost, n:1}
+    ], u.users);
+
+    const g = await api('goals');
+    const by = Object.keys(g.by_sphere).map(k => ({ s:k, n:g.by_sphere[k] }));
+    $('goals').innerHTML = table([{h:'СФЕРА', f:r=>r.s},{h:'ЧЕЛОВЕК', f:r=>r.n, n:1}], by);
+
+    const f = await api('flags');
+    $('flags').innerHTML = table([
+      {h:'КОГДА', f:r=>r.ts},{h:'КТО', f:r=>r.user},{h:'ПРАВИЛО', f:r=>r.code},
+      {h:'УРОВЕНЬ', f:r=>r.severity, cls:r=>'sev-'+r.severity}
+    ], f.flags.reverse());
+
+    $('body').className = '';
+    $('setup').className = 'setup hide';
+  } catch(e){
+    say('Не подключилось: ' + e.message + '. Проверьте адрес, токен и что развёртывание опубликовано с доступом «все».', true);
+    $('setup').className = 'setup';
+  }
+}
+
+$('save').onclick = () => {
+  const u = $('url').value.trim(), t = $('tok').value.trim();
+  if (!u || !t) { say('Заполните оба поля.', true); return; }
+  store.set(u, t); load();
+};
+$('forget').onclick = () => { store.clear(); location.reload() };
+$('mkinv').onclick = async () => {
+  try{
+    const d = await api('invite', '&note=' + encodeURIComponent($('note').value.trim()));
+    const o = $('invout'); o.className = 'out'; o.textContent = d.link;
+  } catch(e){ say('Не удалось создать приглашение: ' + e.message, true) }
+};
+
+if (store.u && store.t) { $('url').value = store.u; $('tok').value = store.t; load(); }
+</script>
+</body>
+</html>
